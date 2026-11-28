@@ -16,8 +16,8 @@
 # create it so students can log in; an existing account is left untouched.
 - name: Ensure the lab user exists
   user:
-    name: "{{ lab_user }}"
+    name: seed
     shell: /bin/bash
     create_home: true
-    password: "{{ 'Password123' | password_hash('sha512') }}"
+    password: "{{ 'dees' | password_hash('sha512') }}"
     update_password: on_create
