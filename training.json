@@ -61,7 +61,7 @@
       "reference_solution": [
         {
           "state_name": "resolver_configured",
-          "prereq_state": null,
+          "prereq_state": [],
           "cmd": "/usr/local/bin/dns-lab-set-resolver",
           "cmd_type": "shell",
           "cmd_regex": null,
@@ -108,7 +108,7 @@
       "reference_solution": [
         {
           "state_name": "bind_options_set",
-          "prereq_state": null,
+          "prereq_state": [],
           "cmd": "/usr/local/bin/dns-lab-configure-bind-options",
           "cmd_type": "shell",
           "cmd_regex": null,
@@ -155,7 +155,7 @@
       "reference_solution": [
         {
           "state_name": "zone_hosted",
-          "prereq_state": null,
+          "prereq_state": [],
           "cmd": "/usr/local/bin/dns-lab-configure-zone",
           "cmd_type": "shell",
           "cmd_regex": null,
@@ -205,7 +205,7 @@
       "reference_solution": [
         {
           "state_name": "hosts_modified",
-          "prereq_state": null,
+          "prereq_state": [],
           "cmd": "/usr/local/bin/dns-lab-set-hosts-entry <ip>",
           "cmd_type": "shell",
           "cmd_regex": null,
@@ -268,7 +268,7 @@
       "reference_solution": [
         {
           "state_name": "flag_revealed",
-          "prereq_state": null,
+          "prereq_state": [],
           "cmd": "cat ~/flag_task5.txt",
           "cmd_type": "shell",
           "cmd_regex": null,
@@ -316,7 +316,7 @@
       "reference_solution": [
         {
           "state_name": "flag_revealed",
-          "prereq_state": null,
+          "prereq_state": [],
           "cmd": "cat ~/flag_task6.txt",
           "cmd_type": "shell",
           "cmd_regex": null,
@@ -364,7 +364,7 @@
       "reference_solution": [
         {
           "state_name": "flag_revealed",
-          "prereq_state": null,
+          "prereq_state": [],
           "cmd": "cat ~/flag_task7.txt",
           "cmd_type": "shell",
           "cmd_regex": null,
@@ -412,7 +412,7 @@
       "reference_solution": [
         {
           "state_name": "flag_revealed",
-          "prereq_state": null,
+          "prereq_state": [],
           "cmd": "cat ~/flag_task8.txt",
           "cmd_type": "shell",
           "cmd_regex": null,
