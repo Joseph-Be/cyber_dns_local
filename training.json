@@ -188,9 +188,11 @@
       "max_score": 2,
       "answer": "ignored by dig, honored by ping and browsers",
       "incorrect_answer_limit": 10,
-      "mitre_techniques": [
-        "T1565.001"
-      ],
+     "mitre_techniques": [
+  {
+    "technique_key": "T1565.001"
+  }
+],
       "content": "## Task 4: Modifying the Host File\n\n`/etc/hosts` entries take priority over DNS lookups for most programs. Assume `user` is already compromised (you have a shell on it). Redirect `www.bank32.com` to any IP address you like (pick something obviously fake, e.g. `6.6.6.6`, so you can recognize it).\n\nRun, on `user`:\n```\n/usr/local/bin/dns-lab-set-hosts-entry 6.6.6.6\n```\n(replace `6.6.6.6` with whatever IP you chose -- the helper validates it's a well-formed IPv4 address and writes exactly one line, `<ip> www.bank32.com`, into `/etc/hosts`).\n\nNow compare:\n```\ndig www.bank32.com\nping -c1 www.bank32.com\n```\n**In one short phrase: which of `dig`/`ping` respects your hosts-file entry, and which ignores it?**",
       "solution": "`dig` talks to a DNS server directly and never consults `/etc/hosts`, so it still fails (or returns whatever real-world answer exists for bank32.com) -- it shows your redirect had no effect on it. `ping`, like a web browser, goes through the system's standard name resolution (`getaddrinfo`/NSS), which checks `/etc/hosts` before ever asking a DNS server -- so it picks up your fake IP immediately. This is exactly why hosts-file tampering is invisible to DNS-level monitoring: it never touches the network at all.",
       "solution_penalized": false,
@@ -240,8 +242,10 @@
       "variant_answers": true,
       "incorrect_answer_limit": 15,
       "mitre_techniques": [
-        "T1557"
-      ],
+  {
+    "technique_key": "T1565.001"
+  }
+],
       "content": "## Task 5: Directly Spoofing a Response to the User\n\n`user` has NOT been compromised this time. You (on `attacker`) are just another host on the same LAN. If you can see the DNS query `user` sends out, you can race the real DNS server to reply first with a forged answer -- and if your forged packet satisfies every field the real reply would (source IP/port, destination IP/port, transaction ID, question section), `user` has no way to tell the difference.\n\nFrom `user`, trigger a fresh query (the zone for `example.net` doesn't exist anywhere in this sandbox, so without your interference the query will simply time out):\n```\ndig www.example.net\n```\nOn `attacker`, write a Scapy script that:\n1. Sniffs for `user`'s outgoing query for `www.example.net` (filter on `udp and dst port 53`),\n2. Builds a spoofed reply with the DNS server's IP as source, `user`'s IP and source port as destination, the same transaction ID and question section, and an Answer section mapping `www.example.net` to an IP of your choice, and\n3. Sends it back to `user` before the (nonexistent) real answer ever could.\n\nThe lab guide's `4 Guideline` section has a worked Scapy example you can adapt (it spoofs a different query name, but the structure is identical).\n\nRe-run `dig www.example.net` from `user` while your script is sniffing/spoofing and confirm you get your forged IP back.\n\n**Once a real spoofed packet from your attacker machine has been observed landing on `user`, your flag will appear at `~/flag_task5.txt` on the `user` machine. Submit its contents.**\n\nNothing you do on `dns` or `user` themselves can produce this flag -- it only appears once your forged packet has actually crossed the network, which is the whole point of the exercise.",
       "solution": "A background watcher on `user` (not reachable or editable by the student -- there is no sudo on this box) passively inspects incoming UDP/53 traffic. It only reveals the flag once it sees a DNS response (`qr=1`) whose answer section names `www.example.net`, arriving from the attacker machine's real IP address. A correct solution script: sniffs `udp and dst port 53` on attacker's interface; on each packet, checks `pkt[DNS].qd.qname` for `www.example.net`; builds the reply with swapped src/dst IP and port, the DNS server's IP as the spoofed source, the same `id`, `qr=1`, `aa=1`, `rd=0`, one Answer RR, and sends it with `send()`. See instructor-solutions/scripts/attack_task5_spoof.py for a tested reference implementation (instructors only -- not shipped to students).",
       "solution_penalized": true,
@@ -293,9 +297,13 @@
       "variant_answers": true,
       "incorrect_answer_limit": 15,
       "mitre_techniques": [
-        "T1557",
-        "T1584.002"
-      ],
+  {
+    "technique_key": "T1557"
+  },
+  {
+    "technique_key": "T1584.002"
+  }
+],
       "content": "## Task 6: DNS Cache Poisoning\n\nSpoofing the user directly only lasts for one query. A much more durable attack targets `dns` itself: if you can spoof the response it receives when IT asks upstream for `www.example.net`, the forged answer gets cached and served to every future querent -- including users you never directly interacted with.\n\nFrom `attacker`, write a Scapy script that sniffs for `dns`'s outgoing query for `www.example.net` and races a spoofed answer back to `dns`'s resolver port before any real upstream reply could arrive. Trigger the query from `user`:\n```\ndig www.example.net\n```\nGive your spoofed record a long TTL so it sticks.\n\n**Once a genuine spoofed packet from `attacker` is observed arriving at `dns` and the forged `www.example.net` record has been cached, your flag appears at `~/flag_task6.txt` on the `dns` machine.**",
       "solution": "Same technique as Task 5, but targeting `dns`'s own query socket instead of `user`'s: sniff on attacker's interface for `dns`'s outbound query, spoof a reply with a plausible upstream IP as source, `dns`'s IP/port as destination, the correct transaction ID, an Answer RR for `www.example.net`, and a large `ttl` (e.g. 259200) so it persists in cache. See instructor-solutions/scripts/attack_task6_cache_poison.py.",
       "solution_penalized": true,
@@ -341,9 +349,13 @@
       "variant_answers": true,
       "incorrect_answer_limit": 15,
       "mitre_techniques": [
-        "T1557",
-        "T1584.002"
-      ],
+  {
+    "technique_key": "T1557"
+  },
+  {
+    "technique_key": "T1584.002"
+  }
+],
       "content": "## Task 7: DNS Cache Poisoning -- Targeting the Authority Section\n\nTask 6's attack only poisons one hostname at a time. A single spoofed reply can do far more damage if, alongside the Answer section, it also forges an **Authority section** NS record claiming that `attacker32.com` is now the nameserver for the *entire* `example.net` domain. If `dns` caches that claim, every future `*.example.net` lookup gets redirected to a server you control -- no further spoofing required.\n\nFrom `attacker`, extend your Task 6 script: in addition to the Answer section, add an Authority-section `DNSRR` of type `NS` for `example.net` pointing at `attacker32.com`. Trigger a fresh query from `user` (`dig www.example.net`, after flushing is not available to you -- just pick a name you haven't already poisoned, or wait and re-run).\n\n**Once `dns` has genuinely cached an Authority-section NS record for `example.net` pointing at `attacker32.com`, delivered by a real packet from `attacker`, your flag appears at `~/flag_task7.txt` on the `dns` machine.**",
       "solution": "Add a second `DNSRR(rrname='example.net', type='NS', ttl=259200, rdata='attacker32.com')` to the `ns=` argument of the spoofed `DNS()` packet, and set `nscount=1` to match. BIND accepts in-bailiwick Authority-section glue from a response it already trusts, which is exactly why this attack works at all. See instructor-solutions/scripts/attack_task7_authority_spoof.py.",
       "solution_penalized": true,
@@ -388,10 +400,14 @@
       "answer_variable_name": "task8_flag",
       "variant_answers": true,
       "incorrect_answer_limit": 15,
-      "mitre_techniques": [
-        "T1557",
-        "T1584.002"
-      ],
+     "mitre_techniques": [
+  {
+    "technique_key": "T1557"
+  },
+  {
+    "technique_key": "T1584.002"
+  }
+],
       "content": "## Task 8: Targeting Another Domain\n\nTask 7 hijacked `example.net`. Since a spoofed reply's Authority section can carry more than one NS record, you can piggyback a second, completely unrelated domain onto the same forged packet. Add a second Authority-section NS record claiming `attacker32.com` is also now authoritative for `google.com` -- even though the query that triggered your spoofed reply was for `www.example.net`, not anything under `google.com`.\n\nFrom `attacker`, extend your script once more: keep the Task 7 Answer + Authority(example.net) records, and add a THIRD record to the Authority section: `DNSRR(rrname='google.com', type='NS', ttl=259200, rdata='attacker32.com')`. Update `nscount` accordingly. Trigger with a fresh `dig www.example.net` from `user`.\n\n**Once `dns` has cached an Authority-section NS record for `google.com` pointing at `attacker32.com`, delivered by a real packet from `attacker`, your flag appears at `~/flag_task8.txt` on the `dns` machine.**",
       "solution": "`ns=NSsec1/NSsec2` in Scapy, where NSsec1 is the example.net record from Task 7 and NSsec2 is `DNSRR(rrname='google.com', type='NS', ttl=259200, rdata='attacker32.com')`, with `nscount=2`. This demonstrates that a single successful spoof against one domain's lookup can be abused to poison records for domains that were never even queried -- as long as the resolver doesn't reject out-of-bailiwick glue. See instructor-solutions/scripts/attack_task8_authority_multi_spoof.py.",
       "solution_penalized": true,
@@ -435,9 +451,11 @@
       "max_score": 2,
       "answer": "bailiwick",
       "incorrect_answer_limit": 10,
-      "mitre_techniques": [
-        "T1557"
-      ],
+     "mitre_techniques": [
+  {
+    "technique_key": "T1557"
+  }
+],
       "content": "## Task 9: Targeting the Additional Section\n\nThe Additional section of a DNS reply usually supplies IP addresses ('glue') for hostnames mentioned in the Authority section, saving the resolver an extra round trip. Extend your spoofed reply from Task 7/8 with an Additional section containing three A records:\n\n1. `attacker32.com -> 1.2.3.4` (glue for your own forged NS record),\n2. `ns.example.net -> 5.6.7.8` (glue for a name mentioned in the Authority section),\n3. `www.facebook.com -> 3.4.5.6` (an entirely unrelated name, 'helpfully' thrown in).\n\nSend this reply and inspect what actually ends up cached. You don't need a new attacker script for this -- reason about it from what you've already learned about how resolvers decide what glue to trust.\n\n**In one word: what is the general name for the rule a well-behaved resolver uses to decide which Additional-section records it's allowed to cache (hint: it only trusts glue that falls 'in-domain' relative to what the reply is actually authoritative for)?**",
       "solution": "**Bailiwick** checking. A resolver following bailiwick rules only accepts/caches additional-section glue for names that fall within the zone the response is actually authoritative for. Records 1 and 2 are in-bailiwick (they glue names that were themselves just introduced in the Authority/Answer sections of the SAME reply, within domains this reply is speaking for) and get cached. Record 3, `www.facebook.com`, is completely unrelated to anything this reply is authoritative over -- a bailiwick-aware resolver discards it rather than letting any attacker who can answer one query silently rewrite unrelated domains.",
       "solution_penalized": false,
