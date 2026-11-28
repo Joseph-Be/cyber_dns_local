@@ -69,7 +69,7 @@
         },
         {
           "state_name": "evidence_collected",
-          "prereq_state": "resolver_configured",
+          "prereq_state": ["resolver_configured"],
           "cmd": "dig www.example.com",
           "cmd_type": "shell",
           "cmd_regex": "SERVER:\\s*1\\.2\\.90\\.16#53",
@@ -116,7 +116,7 @@
         },
         {
           "state_name": "verified",
-          "prereq_state": "bind_options_set",
+          "prereq_state": ["bind_options_set"],
           "cmd": "cat /etc/bind/named.conf.options",
           "cmd_type": "shell",
           "cmd_regex": "dnssec-enable no;",
@@ -163,7 +163,7 @@
         },
         {
           "state_name": "verified",
-          "prereq_state": "zone_hosted",
+          "prereq_state": ["zone_hosted"],
           "cmd": "dig www.example.com +norecurse",
           "cmd_type": "shell",
           "cmd_regex": "192\\.168\\.0\\.101",
@@ -213,7 +213,7 @@
         },
         {
           "state_name": "compared",
-          "prereq_state": "hosts_modified",
+          "prereq_state": ["hosts_modified"],
           "cmd": "dig www.bank32.com; ping -c1 www.bank32.com",
           "cmd_type": "shell",
           "cmd_regex": null,
