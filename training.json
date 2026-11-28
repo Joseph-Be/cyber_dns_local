@@ -1,15 +1,26 @@
 {
   "title": "Local DNS Attack Lab",
   "description": "Build a small authoritative/recursive BIND9 DNS environment, then attack it: hosts-file tampering, direct off-path response spoofing, and cache poisoning through the Answer, Authority, and Additional sections. Adapted from SEED Labs' Local DNS Attack Lab (Wenliang Du).",
-  "total_points": 30,
-  "hint_penalty_range": "1-3 points per hint",
+  "prerequisites": [
+    "Basic Linux command line",
+    "Basic knowledge of DNS (resolvers, zones, record types)",
+    "Basic Python (Scapy)"
+  ],
+  "outcomes": [
+    "Configure a BIND9 recursive resolver and an authoritative zone",
+    "Explain and perform local DNS attacks: hosts-file tampering, response spoofing, cache poisoning",
+    "Understand the bailiwick rule and why Authority/Additional-section poisoning works"
+  ],
+  "state": "UNRELEASED",
+  "show_stepper_bar": true,
   "levels": [
     {
       "title": "Welcome: Local DNS Attack Lab",
       "level_type": "INFO_LEVEL",
       "order": 0,
       "estimated_duration": 5,
-      "content": "## Local DNS Attack Lab\n\nDNS translates hostnames to IP addresses behind the scenes. Because most applications trust whatever answer comes back, an attacker who can inject a fake DNS response -- without ever touching the victim's machine -- can silently redirect users to a server of the attacker's choosing. This training walks through building a small, self-contained DNS environment and then attacking it, level by level: from a single compromised hosts file, up to poisoning an entire domain's worth of lookups in a recursive resolver's cache.\n\n### Your three machines\n- **user** -- an ordinary client machine, configured to use your own local DNS server.\n- **dns** -- a BIND9 server you will configure, authoritative for `example.com`, and recursive for everything else.\n- **attacker** -- your attack platform. It sits on the same local network as the other two and can observe their traffic.\n\n### Rules\n1. Attack only the machines inside this topology. All domain names used (`example.com`, `example.net`, `bank*.com`, `attacker32.com`, `google.com`) are fixed, reserved-for-documentation or lab-internal names -- nothing here ever leaves the sandbox network.\n2. Work through the levels in order: each attack level builds on the DNS server you set up earlier.\n3. Several levels have no visible 'did it work' signal from your own shell on purpose -- see the note below.\n\n### A note on how this is graded\nOn a real network, nobody would tell an attacker whether their spoof landed -- they'd have to infer it from the DNS server's behavior changing downstream. The flags for Levels 5-8 work the same way: there is no sudo access on the `user` or `dns` machines (so nobody can simply hand-edit a zone file or `/etc/hosts` to fake a result), and each flag only appears in your home directory once an independent monitor has observed a genuinely spoofed packet arrive over the network from your attacker machine. Running the real attack is the only way to see the flag -- there is no shortcut, and that is intentional.\n\n### Credits\nAdapted from SEED Labs' *Local DNS Attack Lab* by Wenliang Du (Syracuse University), used here for non-commercial education under its original license. See ATTRIBUTION.txt for full credit and a list of deliberate deviations from the original lab."
+      "content": "## Local DNS Attack Lab\n\nDNS translates hostnames to IP addresses behind the scenes. Because most applications trust whatever answer comes back, an attacker who can inject a fake DNS response -- without ever touching the victim's machine -- can silently redirect users to a server of the attacker's choosing. This training walks through building a small, self-contained DNS environment and then attacking it, level by level: from a single compromised hosts file, up to poisoning an entire domain's worth of lookups in a recursive resolver's cache.\n\n### Your three machines\n- **user** -- an ordinary client machine, configured to use your own local DNS server.\n- **dns** -- a BIND9 server you will configure, authoritative for `example.com`, and recursive for everything else.\n- **attacker** -- your attack platform. It sits on the same local network as the other two and can observe their traffic.\n\n### Rules\n1. Attack only the machines inside this topology. All domain names used (`example.com`, `example.net`, `bank*.com`, `attacker32.com`, `google.com`) are fixed, reserved-for-documentation or lab-internal names -- nothing here ever leaves the sandbox network.\n2. Work through the levels in order: each attack level builds on the DNS server you set up earlier.\n3. Several levels have no visible 'did it work' signal from your own shell on purpose -- see the note below.\n\n### A note on how this is graded\nOn a real network, nobody would tell an attacker whether their spoof landed -- they'd have to infer it from the DNS server's behavior changing downstream. The flags for Levels 5-8 work the same way: there is no sudo access on the `user` or `dns` machines (so nobody can simply hand-edit a zone file or `/etc/hosts` to fake a result), and each flag only appears in your home directory once an independent monitor has observed a genuinely spoofed packet arrive over the network from your attacker machine. Running the real attack is the only way to see the flag -- there is no shortcut, and that is intentional.\n\n### Credits\nAdapted from SEED Labs' *Local DNS Attack Lab* by Wenliang Du (Syracuse University), used here for non-commercial education under its original license. See ATTRIBUTION.txt for full credit and a list of deliberate deviations from the original lab.",
+      "minimal_possible_solve_time": 1
     },
     {
       "title": "Access the Topology",
@@ -17,14 +28,16 @@
       "order": 1,
       "passkey": "start",
       "estimated_duration": 5,
-      "content": "## Accessing your machines\n\nOpen the topology view and access each machine's terminal (or SSH in directly once you have the sandbox's access info).\n\n| Machine | Login user | Notes |\n|---|---|---|\n| user | `seed` | No sudo. Use the provided helper commands for any step that needs root (see each level). |\n| dns | `seed` | No sudo. Same as above. |\n| attacker | `seed` | Full sudo. This is your attack platform; Scapy and tcpdump are pre-installed. |\n\nIf a level says 'run `/usr/local/bin/dns-lab-...`', that program is a pre-built, narrowly-scoped helper -- it performs exactly one fixed administrative action and nothing else, which is why it doesn't need you to have general sudo rights."
+      "cloud_content": "## Accessing your machines\n\nOpen the topology view and access each machine's terminal (or SSH in directly once you have the sandbox's access info).\n\n| Machine | Login user | Notes |\n|---|---|---|\n| user | `seed` | No sudo. Use the provided helper commands for any step that needs root (see each level). |\n| dns | `seed` | No sudo. Same as above. |\n| attacker | `seed` | Full sudo. This is your attack platform; Scapy and tcpdump are pre-installed. |\n\nIf a level says 'run `/usr/local/bin/dns-lab-...`', that program is a pre-built, narrowly-scoped helper -- it performs exactly one fixed administrative action and nothing else, which is why it doesn't need you to have general sudo rights.",
+      "local_content": "## Accessing your machines\n\nOpen the topology view and access each machine's terminal (or SSH in directly once you have the sandbox's access info).\n\n| Machine | Login user | Notes |\n|---|---|---|\n| user | `seed` | No sudo. Use the provided helper commands for any step that needs root (see each level). |\n| dns | `seed` | No sudo. Same as above. |\n| attacker | `seed` | Full sudo. This is your attack platform; Scapy and tcpdump are pre-installed. |\n\nIf a level says 'run `/usr/local/bin/dns-lab-...`', that program is a pre-built, narrowly-scoped helper -- it performs exactly one fixed administrative action and nothing else, which is why it doesn't need you to have general sudo rights.",
+      "minimal_possible_solve_time": 1
     },
     {
       "title": "Task 1 -- Point the User Machine at Your DNS Server",
       "level_type": "TRAINING_LEVEL",
       "order": 2,
       "estimated_duration": 10,
-      "minimal_possible_solve_time": 120,
+      "minimal_possible_solve_time": 2,
       "max_score": 2,
       "answer": "1.2.90.16#53",
       "incorrect_answer_limit": 10,
@@ -45,7 +58,6 @@
           "order": 2
         }
       ],
-      "attachments": [],
       "reference_solution": [
         {
           "state_name": "resolver_configured",
@@ -68,14 +80,17 @@
         "/usr/local/bin/dns-lab-set-resolver",
         "dig www.example.com"
       ],
-      "commands_required": true
+      "commands_required": false,
+      "mitre_techniques": [],
+      "answer_variable_name": null,
+      "variant_answers": false
     },
     {
       "title": "Task 2 -- Stand Up the BIND9 Server",
       "level_type": "TRAINING_LEVEL",
       "order": 3,
       "estimated_duration": 15,
-      "minimal_possible_solve_time": 180,
+      "minimal_possible_solve_time": 4,
       "max_score": 2,
       "answer": "dnssec-enable no",
       "incorrect_answer_limit": 10,
@@ -90,7 +105,6 @@
           "order": 1
         }
       ],
-      "attachments": [],
       "reference_solution": [
         {
           "state_name": "bind_options_set",
@@ -113,14 +127,17 @@
         "/usr/local/bin/dns-lab-configure-bind-options",
         "cat /etc/bind/named.conf.options"
       ],
-      "commands_required": true
+      "commands_required": false,
+      "mitre_techniques": [],
+      "answer_variable_name": null,
+      "variant_answers": false
     },
     {
       "title": "Task 3 -- Host an Authoritative Zone for example.com",
       "level_type": "TRAINING_LEVEL",
       "order": 4,
       "estimated_duration": 15,
-      "minimal_possible_solve_time": 180,
+      "minimal_possible_solve_time": 4,
       "max_score": 2,
       "answer": "192.168.0.101",
       "incorrect_answer_limit": 10,
@@ -135,7 +152,6 @@
           "order": 1
         }
       ],
-      "attachments": [],
       "reference_solution": [
         {
           "state_name": "zone_hosted",
@@ -158,14 +174,17 @@
         "/usr/local/bin/dns-lab-configure-zone",
         "dig www.example.com +norecurse"
       ],
-      "commands_required": true
+      "commands_required": false,
+      "mitre_techniques": [],
+      "answer_variable_name": null,
+      "variant_answers": false
     },
     {
       "title": "Task 4 -- Attack 1: Modify the Hosts File",
       "level_type": "TRAINING_LEVEL",
       "order": 5,
       "estimated_duration": 10,
-      "minimal_possible_solve_time": 90,
+      "minimal_possible_solve_time": 2,
       "max_score": 2,
       "answer": "ignored by dig, honored by ping and browsers",
       "incorrect_answer_limit": 10,
@@ -183,7 +202,6 @@
           "order": 1
         }
       ],
-      "attachments": [],
       "reference_solution": [
         {
           "state_name": "hosts_modified",
@@ -207,14 +225,16 @@
         "dig www.bank32.com",
         "ping www.bank32.com"
       ],
-      "commands_required": false
+      "commands_required": false,
+      "answer_variable_name": null,
+      "variant_answers": false
     },
     {
       "title": "Task 5 -- Attack 2: Directly Spoof a Response to the User",
       "level_type": "TRAINING_LEVEL",
       "order": 6,
       "estimated_duration": 35,
-      "minimal_possible_solve_time": 300,
+      "minimal_possible_solve_time": 9,
       "max_score": 5,
       "answer_variable_name": "task5_flag",
       "variant_answers": true,
@@ -245,7 +265,6 @@
           "order": 3
         }
       ],
-      "attachments": [],
       "reference_solution": [
         {
           "state_name": "flag_revealed",
@@ -260,14 +279,15 @@
         "dig www.example.net",
         "cat ~/flag_task5.txt"
       ],
-      "commands_required": false
+      "commands_required": false,
+      "answer": null
     },
     {
       "title": "Task 6 -- Attack 3: DNS Cache Poisoning",
       "level_type": "TRAINING_LEVEL",
       "order": 7,
       "estimated_duration": 35,
-      "minimal_possible_solve_time": 300,
+      "minimal_possible_solve_time": 9,
       "max_score": 5,
       "answer_variable_name": "task6_flag",
       "variant_answers": true,
@@ -293,7 +313,6 @@
           "order": 2
         }
       ],
-      "attachments": [],
       "reference_solution": [
         {
           "state_name": "flag_revealed",
@@ -308,14 +327,15 @@
         "dig www.example.net",
         "cat ~/flag_task6.txt"
       ],
-      "commands_required": false
+      "commands_required": false,
+      "answer": null
     },
     {
       "title": "Task 7 -- Attack 4: Poisoning via the Authority Section",
       "level_type": "TRAINING_LEVEL",
       "order": 8,
       "estimated_duration": 40,
-      "minimal_possible_solve_time": 300,
+      "minimal_possible_solve_time": 10,
       "max_score": 5,
       "answer_variable_name": "task7_flag",
       "variant_answers": true,
@@ -341,7 +361,6 @@
           "order": 2
         }
       ],
-      "attachments": [],
       "reference_solution": [
         {
           "state_name": "flag_revealed",
@@ -356,14 +375,15 @@
         "dig www.example.net",
         "cat ~/flag_task7.txt"
       ],
-      "commands_required": false
+      "commands_required": false,
+      "answer": null
     },
     {
       "title": "Task 8 -- Attack 5: Extending Impact to Another Domain",
       "level_type": "TRAINING_LEVEL",
       "order": 9,
       "estimated_duration": 35,
-      "minimal_possible_solve_time": 240,
+      "minimal_possible_solve_time": 9,
       "max_score": 5,
       "answer_variable_name": "task8_flag",
       "variant_answers": true,
@@ -389,7 +409,6 @@
           "order": 2
         }
       ],
-      "attachments": [],
       "reference_solution": [
         {
           "state_name": "flag_revealed",
@@ -404,14 +423,15 @@
         "dig www.example.net",
         "cat ~/flag_task8.txt"
       ],
-      "commands_required": false
+      "commands_required": false,
+      "answer": null
     },
     {
       "title": "Task 9 -- Attack 6: Poisoning the Additional Section",
       "level_type": "TRAINING_LEVEL",
       "order": 10,
       "estimated_duration": 25,
-      "minimal_possible_solve_time": 240,
+      "minimal_possible_solve_time": 6,
       "max_score": 2,
       "answer": "bailiwick",
       "incorrect_answer_limit": 10,
@@ -435,10 +455,13 @@
           "order": 2
         }
       ],
-      "attachments": [],
       "reference_solution": [],
       "expected_commands": [],
-      "commands_required": false
+      "commands_required": false,
+      "answer_variable_name": null,
+      "variant_answers": false
     }
-  ]
+  ],
+  "estimated_duration": 230,
+  "variant_sandboxes": true
 }

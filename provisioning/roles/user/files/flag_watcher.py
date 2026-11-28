@@ -28,7 +28,7 @@ import shutil
 import sys
 import time
 
-from scapy.all import sniff, DNS, IP, UDP  # noqa: E402
+from scapy.all import sniff, get_if_list, DNS, Ether, IP, UDP  # noqa: E402
 
 CONFIG_PATH = sys.argv[1] if len(sys.argv) > 1 else "/etc/dns-lab/watcher.json"
 LOG_PATH = "/var/log/dns-lab/watcher.log"
@@ -87,11 +87,17 @@ def packet_is_valid_evidence(pkt, cfg):
     dns_layer = pkt[DNS]
     if dns_layer.qr != 1:
         return False  # must be a response, not a query
-    if pkt[IP].src != cfg["attacker_ip"]:
-        # Ground truth: the packet must have actually arrived over the wire
-        # from the attacker machine's real IP. A locally-faked file edit on
-        # this host can never satisfy this, regardless of privilege level.
-        return False
+    # Ground truth: the frame must have physically arrived from the attacker
+    # machine. The IP source of a *spoofed* DNS reply is, by design, someone
+    # else's address (the DNS server's, or an upstream nameserver's), so the
+    # attacker is identified by its Ethernet source address instead. Nothing
+    # on this host (no root, no sudo) can make a frame arrive with that MAC.
+    mac = (cfg.get("attacker_mac") or "").lower()
+    if mac:
+        if not pkt.haslayer(Ether) or pkt[Ether].src.lower() != mac:
+            return False
+    elif pkt[IP].src != cfg["attacker_ip"]:
+        return False  # fallback if no MAC was provisioned
     for rr in iter_resource_records(dns_layer):
         if record_matches(rr, cfg):
             return True
@@ -123,7 +129,12 @@ def main():
         except Exception as exc:  # never crash-loop on a malformed packet
             log("error handling packet: %r" % exc)
 
-    sniff(filter="udp port 53", prn=handle, store=False, iface=cfg.get("iface"))
+    iface = cfg.get("iface")
+    if not iface or iface not in get_if_list():
+        # Interface names differ between images (eth0 / ens3 / ...): listen on all.
+        iface = [i for i in get_if_list() if i != "lo"]
+        log("configured iface not found, sniffing on %s" % iface)
+    sniff(filter="udp port 53", prn=handle, store=False, iface=iface)
 
 
 if __name__ == "__main__":

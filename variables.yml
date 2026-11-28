@@ -1,34 +1,26 @@
-# APG "variant answers" definitions.
-# Each of these is regenerated fresh, independently, at every sandbox
-# allocation. The platform injects the generated value into the Ansible run
-# as a normal variable of the same name, AND stores it as the expected
-# answer for whichever training.json level sets
-#   answer_variable_name: "<name>"
-#   variant_answers: true
+# APG "variant answers": regenerated per sandbox. The platform injects each
+# value into the Ansible run as a variable of the same name AND stores it as
+# the expected answer of the training.json level whose
+# answer_variable_name matches.
 #
-# Naming convention: taskN_flag, where N matches the original SEED Labs
-# task numbering used throughout this repo's docs (Task 5 = direct spoofing,
-# Task 6 = cache poisoning, Task 7 = authority-section poisoning,
-# Task 8 = extending impact to a second domain).
+# type: password -> random characters, suitable for exact-match flags.
+# (type: text generates a random *sentence* and does not support "length",
+# so it is unsuitable for flags.)
 #
-# Deliberately NOT variant: Tasks 1-4 and Task 9 use plain, same-for-everyone
-# answers (see anti_cheat_design in README.md) because they are either
-# deterministic setup steps or open-ended comprehension questions with no
-# real secret to protect -- manufacturing fake uniqueness there would add
-# friction without adding any anti-cheat value.
+# Tasks 1-4 and 9 use static answers on purpose (see README.md).
 
 task5_flag:
-  type: text
-  length: 12
+  type: password
+  length: 16
 
 task6_flag:
-  type: text
-  length: 12
+  type: password
+  length: 16
 
 task7_flag:
-  type: text
-  length: 12
+  type: password
+  length: 16
 
 task8_flag:
-  type: text
-  length: 12
+  type: password
+  length: 16

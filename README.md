@@ -196,3 +196,14 @@ real addresses on the wire, so they don't need to track the real network.
   included), with NO solutions or attack scripts.
 - `local-dns-attack-lab-SOLUTIONS.zip` -- `instructor-solutions/`, kept
   separate as per the standard convention for this workflow.
+
+## Provisioning notes (platform-run fixes)
+
+- Flags are APG `type: password` variables; `training.json` has `variant_sandboxes: true`.
+  Tick "Generate variant sandboxes" when creating the pool/instance.
+- The `/root/.dns-lab`, `/etc/dns-lab` and `/var/log/dns-lab` directories are created by the
+  roles before any file is written into them.
+- Flag watchers identify the real attack by the attacker's **MAC address** (discovered in the
+  playbook's second play), because spoofed DNS replies carry someone else's IP as source.
+- After starting the watchers the roles verify `systemctl is-active` and dump the journal on failure.
+- Only `user`, `dns` and `attacker` are provisioned; `router`, `man`, `proxy-jump` are untouched.

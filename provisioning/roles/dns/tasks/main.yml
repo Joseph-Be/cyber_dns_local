@@ -60,6 +60,18 @@
     - dns-lab-configure-bind-options
     - dns-lab-configure-zone
 
+- name: Create the lab's protected directories
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop:
+    - /root/.dns-lab
+    - /etc/dns-lab
+    - /var/log/dns-lab
+
 # --- Deploy the flag watchers for Tasks 6, 7, 8 (this machine is the target)-
 - name: Deploy shared flag watcher script
   copy:
@@ -99,6 +111,7 @@
       {
         "iface": "eth0",
         "attacker_ip": "{{ attacker_ip }}",
+        "attacker_mac": "{{ hostvars['attacker'].attacker_mac }}",
         "qname_substr": "example.net",
         "need_rr_type": "A",
         "secret_path": "/root/.dns-lab/task6_flag.secret",
@@ -116,6 +129,7 @@
       {
         "iface": "eth0",
         "attacker_ip": "{{ attacker_ip }}",
+        "attacker_mac": "{{ hostvars['attacker'].attacker_mac }}",
         "qname_substr": "example.net",
         "need_rr_type": "NS",
         "need_rdata_contains": "attacker32.com",
@@ -134,6 +148,7 @@
       {
         "iface": "eth0",
         "attacker_ip": "{{ attacker_ip }}",
+        "attacker_mac": "{{ hostvars['attacker'].attacker_mac }}",
         "qname_substr": "google.com",
         "need_rr_type": "NS",
         "need_rdata_contains": "attacker32.com",
@@ -152,3 +167,23 @@
     - task6
     - task7
     - task8
+
+- name: Verify the flag watchers are really running
+  command: "systemctl is-active dns-lab-flag-watcher@{{ item }}.service"
+  register: watcher_state
+  retries: 5
+  delay: 3
+  until: watcher_state.stdout == "active"
+  changed_when: false
+  failed_when: false
+  loop: 
+    - task6
+    - task7
+    - task8
+
+- name: Dump watcher logs and fail if one is not running
+  shell: "journalctl -u dns-lab-flag-watcher@{{ item.item }}.service --no-pager -n 40; exit 1"
+  when: item.stdout != "active"
+  loop: "{{ watcher_state.results }}"
+  loop_control:
+    label: "{{ item.item }}"
